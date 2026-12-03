@@ -1,0 +1,82 @@
+version: 2
+
+models:
+  - name: silver_salesinfo
+    config:
+      state:
+        lag_tolerance: "0m"
+        require_fresh_data_from: "all"
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [category, gender]
+    columns:
+      - name: category
+        data_tests:
+          - not_null
+          - dbt_utils.at_least_one
+          - accepted_values:
+              arguments:
+                values: ['Apparel', 'Footwear', 'Home', 'Accessories',
+                         'Electronics', 'Furniture']
+      - name: gender
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['M', 'F']
+      - name: total_sales
+        data_tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              arguments:
+                expression: "total_sales >= 0"
+              config:
+                severity: warn
+
+  - name: silver_returninfo
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [category, gender]
+    columns:
+      - name: category
+        data_tests:
+          - not_null
+          - dbt_utils.at_least_one
+          - accepted_values:
+              arguments:
+                values: ['Apparel', 'Footwear', 'Home', 'Accessories']
+      - name: gender
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['M', 'F']
+      - name: total_refunds
+        data_tests:
+          - not_null
+
+unit_tests:
+  - name: test_silver_salesinfo_aggregation
+    description: Validate sales aggregation by category and gender.
+    model: silver_salesinfo
+    given:
+      - input: ref('bronze_sales')
+        rows:
+          - {sales_id: 1, product_sk: 101, customer_sk: 1, unit_price: 100, quantity: 2}
+          - {sales_id: 2, product_sk: 101, customer_sk: 2, unit_price: 150, quantity: 1}
+          - {sales_id: 3, product_sk: 102, customer_sk: 1, unit_price: 200, quantity: 1}
+      - input: ref('bronze_products')
+        rows:
+          - {product_sk: 101, category: Electronics}
+          - {product_sk: 102, category: Furniture}
+      - input: ref('bronze_customer')
+        rows:
+          - {customer_sk: 1, gender: F}
+          - {customer_sk: 2, gender: M}
+    expect:
+      rows:
+        - {category: Electronics, gender: F, total_sales: 200}
+        - {category: Electronics, gender: M, total_sales: 150}
+        - {category: Furniture, gender: F, total_sales: 200}

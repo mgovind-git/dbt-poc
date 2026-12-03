@@ -1,0 +1,29 @@
+version: 2
+
+models:
+  - name: gold_items
+    description: "Latest version of each retail item"
+    columns:
+      - name: id
+        description: "Unique item identifier"
+        data_tests:
+          - not_null
+          - unique
+
+unit_tests:
+  - name: test_gold_items_latest_record
+    description: Validate that only the latest record is selected for each item.
+
+    model: gold_items
+
+    given:
+      - input: ref('bronze_items')
+        rows:
+          - {id: 1, name: Old Laptop, category: Electronics, updateDate: '2026-01-01 10:00:00'}
+          - {id: 1, name: New Laptop, category: Electronics, updateDate: '2026-02-01 10:00:00'}
+          - {id: 2, name: Office Chair, category: Furniture, updateDate: '2026-01-15 10:00:00'}
+
+    expect:
+      rows:
+        - {id: 1, name: New Laptop, category: Electronics, updateDate: '2026-02-01 10:00:00'}
+        - {id: 2, name: Office Chair, category: Furniture, updateDate: '2026-01-15 10:00:00'}

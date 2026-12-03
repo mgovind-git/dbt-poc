@@ -1,4 +1,3 @@
-
 -- State selection hands-on: baseline comparison test
 with sales as (
     select * from {{ ref('bronze_sales') }}

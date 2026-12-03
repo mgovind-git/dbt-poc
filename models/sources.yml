@@ -1,4 +1,3 @@
-
 version: 2
 
 sources:
@@ -20,7 +19,7 @@ sources:
     database: "{{ target.catalog }}"
     schema: source
     tables:
-      - name: hh_plans
+      - name: hh_plans        
 
       - name: hh_accounts
         config:
